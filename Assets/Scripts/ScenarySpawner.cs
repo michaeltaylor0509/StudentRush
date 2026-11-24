@@ -75,7 +75,9 @@ public class ScenerySpawner : MonoBehaviour
         // el mundo solo se mueve si se esta jugando (no en menu, pausa ni game over)
         float move = 0f;
         GameManager gm = GameManager.Instance;
-        if (gm != null && gm.IsPlaying()) move = gm.GetSpeed() * Time.deltaTime;
+        // limitamos el tiempo de un frame: con pocos FPS el mundo no "salta" por encima de los obstaculos
+        float dt = Mathf.Min(Time.deltaTime, 0.04f);
+        if (gm != null && gm.IsPlaying()) move = gm.GetSpeed() * dt;
 
         // movemos todas las calles hacia el jugador (hacia -Z)
         foreach (GameObject s in active)
@@ -270,7 +272,7 @@ public class ScenerySpawner : MonoBehaviour
     // cada frame colocamos todas las calles segun cuanto va del giro (0 a 1)
     void DoTurn()
     {
-        turnElapsed += Time.deltaTime;
+        turnElapsed += Mathf.Min(Time.deltaTime, 0.04f);
         float t = Mathf.Clamp01(turnElapsed / turnDuration); // giro lineal: velocidad constante
 
         Quaternion q = Quaternion.Euler(0f, turnTotal * t, 0f); // giro acumulado
