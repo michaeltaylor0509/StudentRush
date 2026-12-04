@@ -15,6 +15,7 @@ public class GameManager : MonoBehaviour
     public bool isGameOver = false;
     public float distance = 0f;             // metros recorridos
     public float playTime = 0f;             // segundos jugados
+    public float countdownTime = 40f;       // segundos iniciales de contrarreloj
     public int coins = 0;                   // monedas recogidas
 
     public double score = 0;                // puntos acumulados (double: aguanta números enormes)
@@ -75,12 +76,20 @@ public class GameManager : MonoBehaviour
 
         if (IsPlaying())
         {
-            float move = GetSpeed() * Time.deltaTime; // metros de este frame
-            distance += move;
-            playTime += Time.deltaTime;
+          float move = GetSpeed() * Time.deltaTime; // metros de este frame
+          distance += move;
+          playTime += Time.deltaTime;
 
-            // puntos de este frame = metros x puntos por metro x multiplicador
-            score += move * pointsPerMeter * GetMultiplier();
+          // Cuenta atrás contrarreloj
+          countdownTime -= Time.deltaTime;
+          if (countdownTime <= 0f)
+          {
+              countdownTime = 0f;
+              GameOver();
+          }
+
+          // puntos de este frame = metros x puntos por metro x multiplicador
+          score += move * pointsPerMeter * GetMultiplier();
         }
 
         // Esc o Start: pausar o continuar (solo si no has perdido)
@@ -134,6 +143,19 @@ public class GameManager : MonoBehaviour
     {
         coins++;
         score += coinValue * GetMultiplier(); // la moneda también vale más con el multiplicador
+    }
+
+    //suma puntos al recoger el powerup de puntos (azul)
+    public void AddBonusScore(double bonusPoints, bool useMultiplier = false){
+      if (useMultiplier)
+          score += bonusPoints * GetMultiplier();
+      else
+          score += bonusPoints;
+    }
+
+    // suma segundos al reloj al recoger el powerup de tiempo (rojo)
+    public void AddTime(float seconds){
+      countdownTime += seconds;
     }
 
     public void Restart()
