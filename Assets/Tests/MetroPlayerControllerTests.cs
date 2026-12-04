@@ -1,3 +1,4 @@
+#if UNITY_EDITOR   // este código solo existe dentro del editor, la build lo ignora porque es qyue me esta dando error la mierda esta
 using NUnit.Framework;
 using UnityEngine;
 
@@ -143,3 +144,4 @@ public class MetroPlayerControllerTests
         );
     }
 }
+#endif             // fin de la zona solo-editor
