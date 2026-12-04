@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Script de pruebas en Play Mode centrado únicamente en tu parte:
-// GameManager (countdownTime, AddBonusScore, AddTime), PowerUpPuntos y PowerUpTiempo.
+// GameManager (remainingTime, AddBonusScore, AddTime), PowerUpPuntos y PowerUpTiempo.
 public class PowerUpsTester : MonoBehaviour
 {
     [Header("Prefabs de prueba (opcionales)")]
@@ -83,28 +83,28 @@ public class PowerUpsTester : MonoBehaviour
                 $"Esperado {scoreBeforeMult + expectedWithMult}, obtenido {gm.score}."
             );
 
-            // 4. Comprueba AddTime sumando segundos a countdownTime
-            float timeBefore = gm.countdownTime;
+            // 4. Comprueba AddTime sumando segundos a remainingTime
+            float timeBefore = gm.remainingTime;
             float addSec = 5f;
             gm.AddTime(addSec);
             yield return null;
 
             Check(
-                Mathf.Abs(gm.countdownTime - (timeBefore + addSec)) < 0.01f,
-                "QA-PU04 AddTime(5f) incrementa countdownTime",
-                $"Esperado ~{timeBefore + addSec}, obtenido {gm.countdownTime}."
+                Mathf.Abs(gm.remainingTime - (timeBefore + addSec)) < 0.01f,
+                "QA-PU04 AddTime(5f) incrementa remainingTime",
+                $"Esperado ~{timeBefore + addSec}, obtenido {gm.remainingTime}."
             );
 
-            // 5. Comprueba que countdownTime disminuye al pasar el tiempo cuando IsPlaying() es true
+            // 5. Comprueba que remainingTime disminuye al pasar el tiempo cuando IsPlaying() es true
             if (gm.IsPlaying())
             {
-                float t1 = gm.countdownTime;
+                float t1 = gm.remainingTime;
                 yield return new WaitForSeconds(0.5f);
-                float t2 = gm.countdownTime;
+                float t2 = gm.remainingTime;
 
                 Check(
                     t2 < t1,
-                    "QA-PU05 Cuenta atras countdownTime desciende en partida activa",
+                    "QA-PU05 Cuenta atras remainingTime desciende en partida activa",
                     $"En 0.5s paso de {t1} a {t2} (no disminuyo)."
                 );
             }
