@@ -15,6 +15,7 @@ public class GameManager : MonoBehaviour
     public bool isGameOver = false;
     public float distance = 0f;             // metros recorridos
     public float playTime = 0f;             // segundos jugados
+    public float remainingTime = 60f;
     public int coins = 0;                   // monedas recogidas
 
     public double score = 0;                // puntos acumulados (double: aguanta números enormes)
@@ -81,6 +82,15 @@ public class GameManager : MonoBehaviour
 
             // puntos de este frame = metros x puntos por metro x multiplicador
             score += move * pointsPerMeter * GetMultiplier();
+
+            // Contrarreloj
+    remainingTime -= Time.deltaTime;
+
+    if (remainingTime <= 0f)
+    {
+        remainingTime = 0f;
+        GameOver();
+    }
         }
 
         // Esc o Start: pausar o continuar (solo si no has perdido)
@@ -120,6 +130,17 @@ public class GameManager : MonoBehaviour
         isPaused = false;
         Time.timeScale = 1f;
     }
+     
+     public void PenalizeTime(float seconds)
+{
+    if (!IsPlaying()) return;
+
+    remainingTime = Mathf.Max(0f, remainingTime - seconds);
+
+    if (remainingTime <= 0f)
+        GameOver();
+}
+
 
     public void GameOver()
     {
