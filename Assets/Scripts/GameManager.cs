@@ -25,7 +25,7 @@ public class GameManager : MonoBehaviour
 
     // static = pertenece a la clase y no se borra al recargar la escena.
     // Así, al reintentar, saltamos el menú y vamos directos a jugar.
-    static bool skipMenu = false;
+    public static bool skipMenu = false;
 
     void Awake()
     {

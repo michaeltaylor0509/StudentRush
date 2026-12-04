@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem; // NUEVO: el Input System nuevo (Keyboard.current)
 using System.Collections.Generic;
 
 public class MetroPlayerController : MonoBehaviour
@@ -36,7 +37,17 @@ public class MetroPlayerController : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow))
+        // teclado actual; puede ser null si no hay teclado conectado
+        Keyboard kb = Keyboard.current;
+
+        // izquierda: A o flecha izquierda (wasPressedThisFrame = recien pulsada)
+        bool izquierda = kb != null && (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame);
+        // derecha: D o flecha derecha
+        bool derecha = kb != null && (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame);
+        // espacio para agarrarse a la barra
+        bool espacio = kb != null && kb.spaceKey.wasPressedThisFrame;
+
+        if (izquierda)
         {
             if (carrilActual > 0)
             {
@@ -44,7 +55,7 @@ public class MetroPlayerController : MonoBehaviour
             }
         }
 
-        if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
+        if (derecha)
         {
             if (carrilActual < 2)
             {
@@ -56,7 +67,7 @@ public class MetroPlayerController : MonoBehaviour
         {
             tiempoReaccion -= Time.deltaTime;
 
-            if (Input.GetKeyDown(KeyCode.Space) && cercaDeBarra)
+            if (espacio && cercaDeBarra)
             {
                 eventoTemblorActivo = false;
 
@@ -82,7 +93,11 @@ public class MetroPlayerController : MonoBehaviour
     {
         float MovimientoZ = 0f;
 
-        if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow))
+        // avanzar mientras se mantiene W o flecha arriba (isPressed = mantenida)
+        Keyboard kb = Keyboard.current;
+        bool avanzar = kb != null && (kb.wKey.isPressed || kb.upArrowKey.isPressed);
+
+        if (avanzar)
         {
             MovimientoZ = velocidadAvance;
         }
