@@ -1,0 +1,5 @@
+Instrucciones de uso: Mecánica de Power-Ups (Puntos y Tiempo)
+
+El .exe se ha entregado adjunto en el zip de la entrega. 
+Las instrucciones de uso son las mismas que para las de la iteración 2 versión 1 (Enter para empezar. Flechas para esquivar o moverse. Flecha hacia arriba o espacio para saltar. R para reanudar)
+Lo único que se han añadido son dos power-ups (de manera provisional con forma de cubo). El azul hará que aumenten los puntos del jugador. El rojo, hará que aumente el tiempo a contrarreloj. El jugador deberá tocar estos para aumentar sus puntos y tiempo, respectivamente. 
