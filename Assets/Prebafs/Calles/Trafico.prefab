@@ -913,6 +913,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Car_1_1
       objectReference: {fileID: 0}
+    - target: {fileID: 1220109061593607075, guid: e1d32747d09c9db4ebaeb409cbf1a9d1, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1992106259917435161, guid: e1d32747d09c9db4ebaeb409cbf1a9d1, type: 3}
       propertyPath: m_LocalScale.y
       value: 1

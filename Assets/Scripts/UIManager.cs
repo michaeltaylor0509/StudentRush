@@ -30,12 +30,11 @@ public class UIManager : MonoBehaviour
             element.SetActive(gm.isStarted);
         startPanel.SetActive(!gm.isStarted);
 
-        // tiempo contrarreloj en formato minutos:segundos
-        float displayTime = Mathf.Max(0f, gm.countdownTime);
-        int minutes = (int)(displayTime / 60f);
-        int seconds = (int)(displayTime % 60f); //% = resto de la division 
-        timeText.text = minutes + ":" + seconds.ToString("00"); //siempre dos cifras
-
+        // tiempo en formato minutos:segundos - tiempo que queda para llegar al destino(minijuego)
+         int minutes = (int)(gm.remainingTime / 60f);
+         int seconds = (int)(gm.remainingTime % 60f); // % = resto de la división
+         timeText.text = minutes + ":" + seconds.ToString("00");// "00" = siempre dos cifras
+        
         scoreText.text = "Puntos: " + gm.GetScore().ToString("N0"); // "N0" = con miles y sin decimales
         distanceText.text = (int)gm.distance + " m";
         coinsText.text = "Monedas: " + gm.coins;
