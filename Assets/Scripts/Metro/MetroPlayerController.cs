@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.InputSystem; // NUEVO: el Input System nuevo (Keyboard.current)
+using UnityEngine.InputSystem; //el Input System nuevo (Keyboard.current)
 using System.Collections.Generic;
 
 public class MetroPlayerController : MonoBehaviour

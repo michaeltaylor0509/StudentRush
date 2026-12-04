@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;          // Input System nuevo (Keyboard.current)
 using UnityEngine.SceneManagement;
 
 public class BusMinigame : MonoBehaviour
@@ -12,6 +13,9 @@ public class BusMinigame : MonoBehaviour
     public float playerSpeed = 6.5f;
     public float obstacleSpeed = 7.5f;
 
+    public string returnScene = "Prototype"; // escena a la que se vuelve
+    public float returnDelay = 2.5f;         //segundos que se ve el mensaje al ganar antes de volver
+
     private float timer;
     private float curveTimer;
 
@@ -21,6 +25,8 @@ public class BusMinigame : MonoBehaviour
 
     private float[] obstacleSpeeds;
     private bool gameEnded = false;
+    private bool won = false;                //true si has aguantado hasta la parada
+    private float returnTimer;               //cuenta atras para volver tras ganar
 
     void Start()
     {
@@ -37,11 +43,32 @@ public class BusMinigame : MonoBehaviour
 
     void Update()
     {
+        // teclado actual (puede ser null si no hay teclado conectado)
+        Keyboard kb = Keyboard.current;
+
         if (gameEnded)
         {
-            if (Input.GetKeyDown(KeyCode.R))
+            // si has ganado, volvemos solos tras unos segundos
+            if (won)
+            {
+                returnTimer -= Time.deltaTime;
+                if (returnTimer <= 0f)
+                {
+                    ReturnToMain();
+                    return;
+                }
+            }
+
+            // R = repetir el minijuego
+            if (kb != null && kb.rKey.wasPressedThisFrame)
             {
                 SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            }
+
+            // Enter = volver ya al juego principal (ganes o pierdas)
+            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
+            {
+                ReturnToMain();
             }
             return;
         }
@@ -52,7 +79,7 @@ public class BusMinigame : MonoBehaviour
         {
             timer = 0f;
             Camera.main.transform.localRotation = Quaternion.Euler(30f, 0f, 0f);
-            EndGame("Has aguantado hasta la parada. Pulsa R para repetir.");
+            EndGame("Has aguantado hasta la parada. Volviendo...", true);
             return;
         }
 
@@ -67,14 +94,21 @@ public class BusMinigame : MonoBehaviour
         currentSway = Mathf.Lerp(currentSway, targetSway, 3f * Time.deltaTime);
         Camera.main.transform.localRotation = Quaternion.Euler(30f, 0f, -currentSway * 1.8f);
 
+        // Eje horizontal: -1 con A/flecha izquierda, +1 con D/flecha derecha, 0 sin tocar nada
+        float inputX = 0f;
+        if (kb != null)
+        {
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) inputX -= 1f;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) inputX += 1f;
+        }
+
         // Movimiento del jugador sumando el empuje del bus
-        float inputX = Input.GetAxisRaw("Horizontal");
         float moveX = (inputX * playerSpeed) + currentSway;
         player.position += new Vector3(moveX * Time.deltaTime, 0f, 0f);
 
         if (Mathf.Abs(player.position.x) >= 2.5f)
         {
-            EndGame("Te has estampado contra la pared. Pulsa R para reiniciar.");
+            EndGame("Te has estampado contra la pared. Pulsa R para reiniciar o Enter para volver.", false);
             return;
         }
 
@@ -97,7 +131,7 @@ public class BusMinigame : MonoBehaviour
 
             if (Vector3.Distance(player.position, pos) < 0.9f)
             {
-                EndGame("Has tropezado con el equipaje. Pulsa R para reiniciar.");
+                EndGame("Has tropezado con el equipaje. Pulsa R para reiniciar o Enter para volver.", false);
                 return;
             }
         }
@@ -116,9 +150,20 @@ public class BusMinigame : MonoBehaviour
         curveTimer = Random.Range(2.2f, 3.8f);
     }
 
-    void EndGame(string msg)
+    // win = true si has llegado a la parada
+    void EndGame(string msg, bool win)
     {
         gameEnded = true;
+        won = win;
+        returnTimer = returnDelay;
         statusText.text = msg;
+    }
+
+    // vuelve a la escena principal sin menu y sin que la puerta salga otra vez
+    void ReturnToMain()
+    {
+        GameManager.skipMenu = true;
+        MinigameEntrance.returningFromMinigame = true;
+        SceneManager.LoadScene(returnScene);
     }
 }

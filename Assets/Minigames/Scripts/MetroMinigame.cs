@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;          // Input System (Keyboard.current)
 using UnityEngine.SceneManagement;
 
 public class MetroMinigame : MonoBehaviour
@@ -16,11 +17,16 @@ public class MetroMinigame : MonoBehaviour
     public float doorWidth = 2.2f;
     public float doorCloseSpeed = 18f;
 
+    public string returnScene = "Prototype"; // escena a la que se vuelve
+    public float returnDelay = 2.5f;         // segundos que se ve el mensaje al ganar antes de volver
+
     private float timer;
     private float doorZ;
 
     private bool gameEnded = false;
     private bool closeDoors = false;
+    private bool won = false;                // true si has entrado al vagon a tiempo
+    private float returnTimer;               // cuenta atras para volver tras ganar
 
     private Vector3 leftClosedPos;
     private Vector3 rightClosedPos;
@@ -64,6 +70,9 @@ public class MetroMinigame : MonoBehaviour
 
     void Update()
     {
+        // teclado actual (puede ser null si no hay teclado conectado)
+        Keyboard kb = Keyboard.current;
+
         // Cierre de puertas
         if (closeDoors)
         {
@@ -73,10 +82,27 @@ public class MetroMinigame : MonoBehaviour
 
         if (gameEnded)
         {
-            // Reiniciar minijuego
-            if (Input.GetKeyDown(KeyCode.R))
+            // si has ganado, volvemos solos tras unos segundos
+            if (won)
+            {
+                returnTimer -= Time.deltaTime;
+                if (returnTimer <= 0f)
+                {
+                    ReturnToMain();
+                    return;
+                }
+            }
+
+            // R = reiniciar minijuego
+            if (kb != null && kb.rKey.wasPressedThisFrame)
             {
                 SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            }
+
+            // Enter = volver ya al juego principal (ganes o pierdas)
+            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
+            {
+                ReturnToMain();
             }
             return;
         }
@@ -87,7 +113,7 @@ public class MetroMinigame : MonoBehaviour
         // Victoria
         if (player.position.z >= doorZ)
         {
-            EndGame("Has entrado al metro a tiempo. Pulsa R para repetir.");
+            EndGame("Has entrado al metro a tiempo. Volviendo...", true);
             return;
         }
 
@@ -97,7 +123,7 @@ public class MetroMinigame : MonoBehaviour
         {
             timer = 0f;
             closeDoors = true;
-            EndGame("Puertas cerradas. Has perdido el metro. Pulsa R para reiniciar.");
+            EndGame("Puertas cerradas. Has perdido el metro. Pulsa R para reiniciar o Enter para volver.", false);
             return;
         }
 
@@ -106,8 +132,19 @@ public class MetroMinigame : MonoBehaviour
 
     void MovePlayer()
     {
-        float moveX = Input.GetAxisRaw("Horizontal");
-        float moveZ = Input.GetAxisRaw("Vertical");
+        Keyboard kb = Keyboard.current;
+
+        // ejes: -1 / 0 / +1 con WASD o flechas (sustituye a Input.GetAxisRaw)
+        float moveX = 0f;
+        float moveZ = 0f;
+
+        if (kb != null)
+        {
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) moveX -= 1f;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) moveX += 1f;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) moveZ -= 1f;
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) moveZ += 1f;
+        }
 
         Vector3 direction = new Vector3(moveX, 0f, moveZ).normalized;
         Vector3 nextPosition = player.position + direction * playerSpeed * Time.deltaTime;
@@ -151,9 +188,21 @@ public class MetroMinigame : MonoBehaviour
             }
         }
     }
-    void EndGame(string message)
+
+    // win = true si has llegado al vagon antes de que cierren las puertas
+    void EndGame(string message, bool win)
     {
         gameEnded = true;
+        won = win;
+        returnTimer = returnDelay;
         statusText.text = message;
+    }
+
+    // vuelve a la escena principal sin menu y sin que la puerta salga otra vez
+    void ReturnToMain()
+    {
+        GameManager.skipMenu = true;
+        MinigameEntrance.returningFromMinigame = true;
+        SceneManager.LoadScene(returnScene);
     }
 }
