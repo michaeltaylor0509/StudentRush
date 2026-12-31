@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-// El "cerebro" del juego: estado, velocidad, puntos y monedas.
+// El "cerebro" del juego: estado, velocidad, tiempo, puntos y monedas.
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;     // para llamarlo desde cualquier script
@@ -15,7 +15,8 @@ public class GameManager : MonoBehaviour
     public bool isGameOver = false;
     public float distance = 0f;             // metros recorridos
     public float playTime = 0f;             // segundos jugados
-    public float remainingTime = 60f;
+    public float maxTime = 60f;             // tiempo con el que empiezas y máximo que puedes tener
+    public float remainingTime;             // tiempo que queda (empieza en maxTime)
     public int coins = 0;                   // monedas recogidas
 
     public double score = 0;                // puntos acumulados (double: aguanta números enormes)
@@ -33,6 +34,7 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 1f;                 // por si venimos de una pausa
         isStarted = skipMenu;                // tras reintentar: empieza ya; la primera vez: menú
         skipMenu = false;                    // lo dejo listo para la próxima vez
+        remainingTime = maxTime;             // empiezo con el tiempo completo
     }
 
     // se juega si hemos empezado y no hay pausa ni game over
@@ -61,6 +63,13 @@ public class GameManager : MonoBehaviour
         return (long)score;
     }
 
+    // tiempo que queda entre 0 y 1 (para la barra de puntualidad)
+    public float GetTimeNormalized()
+    {
+        if (maxTime <= 0f) return 0f;
+        return Mathf.Clamp01(remainingTime / maxTime);
+    }
+
     void Update()
     {
         Keyboard kb = Keyboard.current;
@@ -76,21 +85,20 @@ public class GameManager : MonoBehaviour
 
         if (IsPlaying())
         {
-          float move = GetSpeed() * Time.deltaTime; // metros de este frame
-          distance += move;
-          playTime += Time.deltaTime;
+            float move = GetSpeed() * Time.deltaTime; // metros de este frame
+            distance += move;
+            playTime += Time.deltaTime;
 
             // puntos de este frame = metros x puntos por metro x multiplicador
             score += move * pointsPerMeter * GetMultiplier();
 
-            // Contrarreloj
-    remainingTime -= Time.deltaTime;
-
-    if (remainingTime <= 0f)
-    {
-        remainingTime = 0f;
-        GameOver();
-    }
+            // contrarreloj: si el tiempo llega a 0, pierdes
+            remainingTime -= Time.deltaTime;
+            if (remainingTime <= 0f)
+            {
+                remainingTime = 0f;
+                GameOver();
+            }
         }
 
         // Esc o Start: pausar o continuar (solo si no has perdido)
@@ -130,24 +138,24 @@ public class GameManager : MonoBehaviour
         isPaused = false;
         Time.timeScale = 1f;
     }
-     
-     public void PenalizeTime(float seconds)
-{
-    if (!IsPlaying()) return;
 
-    remainingTime = Mathf.Max(0f, remainingTime - seconds);
+    // resta segundos al reloj (choque lateral, conos...)
+    public void PenalizeTime(float seconds)
+    {
+        if (!IsPlaying()) return;
 
-    if (remainingTime <= 0f)
-        GameOver();
-}
+        remainingTime = Mathf.Max(0f, remainingTime - seconds);
 
+        if (remainingTime <= 0f)
+            GameOver();
+    }
 
     public void GameOver()
     {
         if (isGameOver) return; // para que no se ejecute dos veces
 
         isGameOver = true;
-        player.Die();
+        if (player != null) player.Die(); // si no hay jugador asignado, no revienta
     }
 
     // la llama cada moneda al recogerla
@@ -157,17 +165,19 @@ public class GameManager : MonoBehaviour
         score += coinValue * GetMultiplier(); // la moneda también vale más con el multiplicador
     }
 
-    //suma puntos al recoger el powerup de puntos (azul)
-    public void AddBonusScore(double bonusPoints, bool useMultiplier = false){
-      if (useMultiplier)
-          score += bonusPoints * GetMultiplier();
-      else
-          score += bonusPoints;
+    // suma puntos al recoger el powerup de puntos (azul)
+    public void AddBonusScore(double bonusPoints, bool useMultiplier = false)
+    {
+        if (useMultiplier)
+            score += bonusPoints * GetMultiplier();
+        else
+            score += bonusPoints;
     }
 
-    // suma segundos al reloj al recoger el powerup de tiempo (rojo)
-    public void AddTime(float seconds){
-      remainingTime += seconds; // el power-up de tiempo suma al reloj del destino
+    // suma segundos al reloj al recoger el powerup de tiempo (rojo), sin pasar del máximo
+    public void AddTime(float seconds)
+    {
+        remainingTime = Mathf.Min(remainingTime + seconds, maxTime);
     }
 
     public void Restart()

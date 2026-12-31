@@ -9,8 +9,9 @@ public class PlayerController : MonoBehaviour
     public float laneChangeSpeed = 5f;   // lo rápido que cambia de carril
     public int startLane = 1;            // carril inicial (0 a 3)
     int currentLane;                     // carril actual
+    int lastLane;                        // carril anterior (para volver tras un choque lateral)
 
-    public float jumpForce = 9f;         // fuerza del salto
+    public float jumpForce = 10.5f;      // fuerza del salto (10.5 con gravedad -25: sube unos 2.2 m)
     public float gravity = -25f;         // negativa porque tira hacia abajo
     public float fallMultiplier = 1.8f;  // al caer pesa más, así no flota
     float verticalVelocity;              // positivo = subiendo, negativo = cayendo
@@ -41,6 +42,7 @@ public class PlayerController : MonoBehaviour
         animator.SetBool("IsGrounded", true);
 
         currentLane = startLane;
+        lastLane = startLane;
         transform.position = new Vector3(LaneX(currentLane), groundY, transform.position.z); // me coloco en mi carril
     }
 
@@ -96,13 +98,20 @@ public class PlayerController : MonoBehaviour
     // direction: -1 izquierda, 1 derecha
     void ChangeLane(int direction)
     {
-        if (!isGrounded || isSliding) return; // ni saltando ni deslizando
+        if (isSliding) return; // deslizando no cambio de carril (en el aire sí)
 
         int newLane = Mathf.Clamp(currentLane + direction, 0, 3); // Clamp: que no pase de 0 ni de 3
         if (newLane == currentLane) return;                       // estaba en el borde
 
-        // me muevo siempre; si choco con el lateral de un vehículo, el trigger de Matar me mata
-        currentLane = newLane; // el movimiento suave lo hace Move()
+        lastLane = currentLane; // me acuerdo de dónde venía por si me tengo que volver
+        currentLane = newLane;  // el movimiento suave lo hace Move()
+    }
+
+    // la llama un obstáculo al chocar de lado: vuelvo al carril del que venía
+    public void Rebound()
+    {
+        if (isDead) return;
+        currentLane = lastLane;
     }
 
     void Jump()
@@ -236,10 +245,5 @@ public class PlayerController : MonoBehaviour
     {
         isDead = true;
         animator.SetTrigger("Die");
-    }
-    // devuelve el carril actual (0 a 3) para que el spawner decida en el cruce
-    public int GetLane()
-    {
-        return currentLane;
     }
 }
