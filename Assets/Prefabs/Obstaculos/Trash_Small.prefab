@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4314934287112110987}
   - component: {fileID: 5227467415969392256}
   - component: {fileID: -2580577020877763338}
+  - component: {fileID: 4671196361171115193}
   m_Layer: 0
   m_Name: Trash_Small
   m_TagString: Untagged
@@ -125,3 +126,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51bf096aca8f5174c93bb832ded0866b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Obstacle
+  zone: 0
+  penaltySeconds: 5
+  cooldown: 0.5
+  jumpMargin: 0.2
+--- !u!114 &4671196361171115193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2369251498285015646}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51bf096aca8f5174c93bb832ded0866b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Obstacle
+  zone: 0
+  penaltySeconds: 5
+  cooldown: 0.5
+  jumpMargin: 0.2

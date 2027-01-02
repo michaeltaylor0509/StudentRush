@@ -59,6 +59,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d4d98013022b7c644967bf52252d4036, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5024449267857604302}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d4d98013022b7c644967bf52252d4036, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4245262655888677208}
   m_SourcePrefab: {fileID: 100100000, guid: d4d98013022b7c644967bf52252d4036, type: 3}
 --- !u!1 &4249821818439844133 stripped
 GameObject:
@@ -111,3 +114,19 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.500282, y: 6.0770903}
   m_EdgeRadius: 0
+--- !u!114 &4245262655888677208
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4249821818439844133}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51bf096aca8f5174c93bb832ded0866b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Obstacle
+  zone: 0
+  penaltySeconds: 5
+  cooldown: 0.5
+  jumpMargin: 0.2

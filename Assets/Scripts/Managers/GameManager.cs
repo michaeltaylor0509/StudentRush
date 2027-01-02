@@ -36,6 +36,17 @@ public class GameManager : MonoBehaviour {
         isStarted = skipMenu;                // tras reintentar: empieza ya; la primera vez: menú
         skipMenu = false;                    // lo dejo listo para la próxima vez
         remainingTime = maxTime;             // empiezo con el tiempo lleno
+
+        // si vuelvo de un minijuego recupero la partida y sigo por donde iba
+        if (EstadoPartida.hasRun) {
+            distance = EstadoPartida.distance;
+            playTime = EstadoPartida.playTime;
+            remainingTime = Mathf.Min(EstadoPartida.remainingTime, maxTime);
+            coins = EstadoPartida.coins;
+            score = EstadoPartida.score;
+            isStarted = true;                // no quiero ver el menú otra vez
+            EstadoPartida.hasRun = false;         // ya la he recuperado
+        }
     }
 
     // se juega si hemos empezado y no hay pausa ni game over
@@ -167,7 +178,14 @@ public class GameManager : MonoBehaviour {
     }
 
     public void Restart() {
-        skipMenu = true; // que la escena nueva empiece directamente
+        EstadoPartida.Clear(); // partida nueva: borro lo que hubiera guardado
+        skipMenu = true;  // que la escena nueva empiece directamente
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    // guarda la partida en la mochila y abre la escena del minijuego
+    public void GoToMinigame(string sceneName) {
+        EstadoPartida.Save(distance, playTime, remainingTime, maxTime, coins, score);
+        SceneManager.LoadScene(sceneName);
     }
 }

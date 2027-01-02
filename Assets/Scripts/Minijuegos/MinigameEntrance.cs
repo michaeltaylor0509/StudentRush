@@ -1,10 +1,8 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 // Va en un objeto con BoxCollider (Is Trigger) en la escena principal.
 // Avanza hacia el jugador como el resto del mundo y, al chocar, carga el minijuego.
-public class MinigameEntrance : MonoBehaviour
-{
+public class MinigameEntrance : MonoBehaviour {
     public string sceneName = "MetroScene"; // nombre EXACTO de la escena del minijuego
     public bool moveWithWorld = true;       // avanza hacia el jugador con la velocidad del mundo
 
@@ -14,18 +12,15 @@ public class MinigameEntrance : MonoBehaviour
 
     bool used = false; // para que solo se dispare una vez
 
-    void Awake()
-    {
+    void Awake() {
         // si venimos de vuelta del minijuego, esta puerta se apaga esta vez
-        if (returningFromMinigame)
-        {
+        if (returningFromMinigame) {
             returningFromMinigame = false;
             gameObject.SetActive(false);
         }
     }
 
-    void Update()
-    {
+    void Update() {
         if (!moveWithWorld) return;
 
         GameManager gm = GameManager.Instance;
@@ -36,14 +31,13 @@ public class MinigameEntrance : MonoBehaviour
         transform.Translate(0f, 0f, -gm.GetSpeed() * dt, Space.World);
     }
 
-    void OnTriggerEnter(Collider other)
-    {
+    void OnTriggerEnter(Collider other) {
         if (used) return;
 
         // solo reacciona al jugador (busca PlayerController en el objeto o sus padres)
         if (other.GetComponentInParent<PlayerController>() == null) return;
 
         used = true;
-        SceneManager.LoadScene(sceneName);
+        GameManager.Instance.GoToMinigame(sceneName); // guarda la partida y abre el minijuego
     }
 }
