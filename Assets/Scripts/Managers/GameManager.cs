@@ -3,8 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 // El "cerebro" del juego: estado, velocidad, tiempo, puntos y monedas.
-public class GameManager : MonoBehaviour
-{
+public class GameManager : MonoBehaviour {
     public static GameManager Instance;     // para llamarlo desde cualquier script
 
     public float speed = 10f;               // velocidad del mundo (m/s)
@@ -15,8 +14,8 @@ public class GameManager : MonoBehaviour
     public bool isGameOver = false;
     public float distance = 0f;             // metros recorridos
     public float playTime = 0f;             // segundos jugados
-    public float maxTime = 60f;             // tiempo con el que empiezas y máximo que puedes tener
-    public float remainingTime;             // tiempo que queda (empieza en maxTime)
+    public float maxTime = 60f;             // el tiempo con el que empiezo y el máximo que puedo tener
+    public float remainingTime;             // lo que me queda para llegar
     public int coins = 0;                   // monedas recogidas
 
     public double score = 0;                // puntos acumulados (double: aguanta números enormes)
@@ -24,67 +23,60 @@ public class GameManager : MonoBehaviour
     public float metersPerMultiplier = 1000f; // cada tantos metros el multiplicador sube +1
     public int coinValue = 100;             // puntos base de una moneda
 
+    // aviso para la barra: se llama cuando el tiempo sube o baja de golpe (+ gana, - pierde)
+    public System.Action<float> onTimeChanged;
+
     // static = pertenece a la clase y no se borra al recargar la escena.
     // Así, al reintentar, saltamos el menú y vamos directos a jugar.
     public static bool skipMenu = false;
 
-    void Awake()
-    {
+    void Awake() {
         Instance = this;
         Time.timeScale = 1f;                 // por si venimos de una pausa
         isStarted = skipMenu;                // tras reintentar: empieza ya; la primera vez: menú
         skipMenu = false;                    // lo dejo listo para la próxima vez
-        remainingTime = maxTime;             // empiezo con el tiempo completo
+        remainingTime = maxTime;             // empiezo con el tiempo lleno
     }
 
     // se juega si hemos empezado y no hay pausa ni game over
-    public bool IsPlaying()
-    {
+    public bool IsPlaying() {
         return isStarted && !isPaused && !isGameOver;
     }
 
     // velocidad del mundo: la normal si jugamos, 0 si no
-    public float GetSpeed()
-    {
-        if (IsPlaying())
-            return speed;
+    public float GetSpeed() {
+        if (IsPlaying()) return speed;
         return 0f;
     }
 
     // multiplicador: x1 al empezar, +1 cada metersPerMultiplier metros
-    public float GetMultiplier()
-    {
+    public float GetMultiplier() {
         return 1f + distance / metersPerMultiplier;
     }
 
     // puntos para mostrar (long = entero muy grande)
-    public long GetScore()
-    {
+    public long GetScore() {
         return (long)score;
     }
 
-    // tiempo que queda entre 0 y 1 (para la barra de puntualidad)
-    public float GetTimeNormalized()
-    {
+    // el tiempo que queda pero entre 0 y 1, lo usa la barra
+    public float GetTimeNormalized() {
         if (maxTime <= 0f) return 0f;
         return Mathf.Clamp01(remainingTime / maxTime);
     }
 
-    void Update()
-    {
+    void Update() {
         Keyboard kb = Keyboard.current;
         Gamepad pad = Gamepad.current; // null si no hay mando
 
         // menú de inicio: Enter o Start empiezan la partida
-        if (!isStarted)
-        {
+        if (!isStarted) {
             if (kb != null && kb.enterKey.wasPressedThisFrame) StartGame();
             if (pad != null && pad.startButton.wasPressedThisFrame) StartGame();
             return; // en el menú no se hace nada más
         }
 
-        if (IsPlaying())
-        {
+        if (IsPlaying()) {
             float move = GetSpeed() * Time.deltaTime; // metros de este frame
             distance += move;
             playTime += Time.deltaTime;
@@ -92,10 +84,9 @@ public class GameManager : MonoBehaviour
             // puntos de este frame = metros x puntos por metro x multiplicador
             score += move * pointsPerMeter * GetMultiplier();
 
-            // contrarreloj: si el tiempo llega a 0, pierdes
+            // cuenta atrás: si llega a 0 pierdo
             remainingTime -= Time.deltaTime;
-            if (remainingTime <= 0f)
-            {
+            if (remainingTime <= 0f) {
                 remainingTime = 0f;
                 GameOver();
             }
@@ -106,8 +97,7 @@ public class GameManager : MonoBehaviour
         if (kb != null && kb.escapeKey.wasPressedThisFrame) pausePressed = true;
         if (pad != null && pad.startButton.wasPressedThisFrame) pausePressed = true;
 
-        if (pausePressed && !isGameOver)
-        {
+        if (pausePressed && !isGameOver) {
             if (isPaused) Resume();
             else Pause();
         }
@@ -117,71 +107,66 @@ public class GameManager : MonoBehaviour
         if (kb != null && kb.rKey.wasPressedThisFrame) restartPressed = true;
         if (pad != null && pad.buttonWest.wasPressedThisFrame) restartPressed = true;
 
-        if (restartPressed && !IsPlaying())
-            Restart();
+        if (restartPressed && !IsPlaying()) Restart();
     }
 
     // la llaman el botón Jugar y las teclas del menú
-    public void StartGame()
-    {
+    public void StartGame() {
         isStarted = true;
     }
 
-    public void Pause()
-    {
+    public void Pause() {
         isPaused = true;
         Time.timeScale = 0f; // congela el tiempo
     }
 
-    public void Resume()
-    {
+    public void Resume() {
         isPaused = false;
         Time.timeScale = 1f;
     }
 
-    // resta segundos al reloj (choque lateral, conos...)
-    public void PenalizeTime(float seconds)
-    {
+    // quita segundos (choque de lado, conos...)
+    public void PenalizeTime(float seconds) {
         if (!IsPlaying()) return;
 
+        float before = remainingTime;
         remainingTime = Mathf.Max(0f, remainingTime - seconds);
 
-        if (remainingTime <= 0f)
-            GameOver();
+        float change = remainingTime - before; // negativo
+        if (change != 0f && onTimeChanged != null) onTimeChanged(change);
+
+        if (remainingTime <= 0f) GameOver();
     }
 
-    public void GameOver()
-    {
+    public void GameOver() {
         if (isGameOver) return; // para que no se ejecute dos veces
 
         isGameOver = true;
-        if (player != null) player.Die(); // si no hay jugador asignado, no revienta
+        if (player != null) player.Die(); // por si me he dejado el player sin poner
     }
 
     // la llama cada moneda al recogerla
-    public void AddCoin()
-    {
+    public void AddCoin() {
         coins++;
         score += coinValue * GetMultiplier(); // la moneda también vale más con el multiplicador
     }
 
     // suma puntos al recoger el powerup de puntos (azul)
-    public void AddBonusScore(double bonusPoints, bool useMultiplier = false)
-    {
-        if (useMultiplier)
-            score += bonusPoints * GetMultiplier();
-        else
-            score += bonusPoints;
+    public void AddBonusScore(double bonusPoints, bool useMultiplier = false) {
+        if (useMultiplier) score += bonusPoints * GetMultiplier();
+        else score += bonusPoints;
     }
 
-    // suma segundos al reloj al recoger el powerup de tiempo (rojo), sin pasar del máximo
-    public void AddTime(float seconds)
-    {
+    // suma segundos al recoger el powerup de tiempo (rojo), sin pasarme del máximo
+    public void AddTime(float seconds) {
+        float before = remainingTime;
         remainingTime = Mathf.Min(remainingTime + seconds, maxTime);
+
+        float change = remainingTime - before; // positivo (o 0 si ya estaba lleno)
+        if (change != 0f && onTimeChanged != null) onTimeChanged(change);
     }
 
-    public void Restart()
-    {
+    public void Restart() {
         skipMenu = true; // que la escena nueva empiece directamente
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }

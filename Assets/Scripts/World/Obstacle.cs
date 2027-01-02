@@ -1,70 +1,62 @@
 using UnityEngine;
 
-// Obstáculo sólido (coche, bus, barrera...): va en un objeto con un Collider en modo trigger.
-// - Si vas POR ENCIMA (saltando o subido al techo): no pasa nada.
-// - Choque FRONTAL (vas en su carril): game over.
-// - Choque LATERAL (te metes de lado): te resta segundos y te devuelve a tu carril.
-// No se mueve por sí solo: va dentro de un prefab de calle y se mueve con ella.
-public class Obstacle : MonoBehaviour
-{
-    public float penaltySeconds = 5f;      // lo que resta un choque lateral
-    public float frontalTolerance = 0f;    // margen en X: más alto = más choques cuentan como frontales
-    public float jumpMargin = 0.2f;        // si tus pies están a menos de esto del techo, cuentas como "encima"
-    public bool alwaysFatal = false;       // marcar en barreras y cosas que siempre matan
+// Va en cada collider (en trigger) de un coche, bus, barrera...
+// Un vehículo lleva dos: uno Frontal (mata) y otro Lateral (quita segundos y te devuelve a tu carril).
+// Si voy por encima (saltando o subido al techo) no pasa nada.
+// No se mueve solo: va dentro de la calle y se mueve con ella.
+public class Obstacle : MonoBehaviour {
+    public enum Zone { Frontal, Lateral }
 
-    Collider col;   // el collider (trigger) del obstáculo
-    bool hit;       // ya me golpeó una vez (el choque lateral solo cuenta una vez)
+    public Zone zone = Zone.Frontal;   // Frontal = game over, Lateral = quita segundos
+    public float penaltySeconds = 5f;  // segundos que quita un golpe lateral
+    public float cooldown = 0.5f;      // tiempo que tarda en poder volver a penalizar
+    public float jumpMargin = 0.2f;    // margen para saber si voy por encima del techo
 
-    // Reset se ejecuta al añadir el script: deja el collider como trigger automáticamente
-    void Reset()
-    {
+    Collider col;        // el collider (trigger) de este objeto
+    float nextHitTime;   // hasta que no pase este momento no vuelve a hacer daño
+
+    // al añadir el script deja el collider en trigger solo
+    void Reset() {
         GetComponent<Collider>().isTrigger = true;
     }
 
-    void Awake()
-    {
+    void Awake() {
         col = GetComponent<Collider>();
     }
 
-    // las calles se reutilizan: al volver a aparecer, el obstáculo vuelve a estar "limpio"
-    void OnEnable()
-    {
-        hit = false;
+    // las calles se reutilizan, así que al volver a salir lo dejo limpio
+    void OnEnable() {
+        nextHitTime = 0f;
     }
 
-    void OnTriggerEnter(Collider other)
-    {
+    void OnTriggerEnter(Collider other) {
         Check(other);
     }
 
-    // Stay: por si entras desde arriba y luego caes dentro del coche
-    void OnTriggerStay(Collider other)
-    {
+    // por si entro desde arriba y luego caigo dentro del coche
+    void OnTriggerStay(Collider other) {
         Check(other);
     }
 
-    void Check(Collider other)
-    {
-        if (hit || !other.CompareTag("Player")) return;
+    void Check(Collider other) {
+        if (!other.CompareTag("Player")) return;
 
         GameManager gm = GameManager.Instance;
         if (gm == null || !gm.IsPlaying()) return;
 
-        // ¿voy por encima? other.bounds.min.y = mis pies; col.bounds.max.y = el techo del obstáculo
-        if (!alwaysFatal && other.bounds.min.y >= col.bounds.max.y - jumpMargin) return;
+        // si mis pies están por encima del techo voy saltando o subido, no pasa nada
+        if (other.bounds.min.y >= col.bounds.max.y - jumpMargin) return;
 
-        // ¿frontal o lateral? Frontal si el centro del jugador está dentro del ancho del obstáculo
-        float px = other.bounds.center.x;
-        bool frontal = px >= col.bounds.min.x - frontalTolerance && px <= col.bounds.max.x + frontalTolerance;
-
-        if (frontal || alwaysFatal)
-        {
+        // choque frontal: se acaba
+        if (zone == Zone.Frontal) {
             gm.GameOver();
             return;
         }
 
-        // lateral: resto segundos, empujo de vuelta al carril y no vuelvo a contar este obstáculo
-        hit = true;
+        // choque lateral: quito segundos y vuelvo a mi carril, con un poco de espera entre golpes
+        if (Time.time < nextHitTime) return;
+        nextHitTime = Time.time + cooldown;
+
         gm.PenalizeTime(penaltySeconds);
 
         PlayerController pc = other.GetComponentInParent<PlayerController>();
